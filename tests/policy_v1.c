@@ -19,7 +19,7 @@ struct task_meta {
 static struct aegean_handle      *g_handle;
 static struct test_shared_state  *g_state;
 static struct aegean_slab        *g_slab;
-static struct aegean_obj_storage *g_obj_st;
+static struct aegean_obj         *g_obj_st;
 static struct aegean_ringbuf     *g_rb_k2u;
 static struct aegean_ringbuf     *g_rb_u2k;
 static struct aegean_timer       *g_tmr_soft;
@@ -90,7 +90,7 @@ static void v1_on_entry(u32 pid, u32 cpu, void *priv)
 	}
 
 	/* Exercise external task obj_storage (auto-purged on process exit) */
-	tm = aegean_obj_storage_get(g_obj_st, current, true);
+	tm = aegean_obj_get(g_obj_st, current, true);
 	if (tm)
 		tm->opens++;
 
@@ -135,7 +135,7 @@ static int __init policy_v1_init(void)
 		return PTR_ERR(g_slab);
 	}
 
-	g_obj_st = aegean_obj_storage_create("demo_task_obj", AEGEAN_OBJ_TASK,
+	g_obj_st = aegean_obj_create("demo_task_obj", AEGEAN_OBJ_TASK,
 					     sizeof(struct task_meta), 4096,
 					     task_meta_dtor, g_state);
 	if (IS_ERR(g_obj_st)) {
@@ -146,7 +146,7 @@ static int __init policy_v1_init(void)
 
 	g_rb_k2u = aegean_rb_create(TEST_RB_K2U_NAME, 16384, AEGEAN_RT_RB_K2U);
 	if (IS_ERR(g_rb_k2u)) {
-		aegean_obj_storage_destroy(g_obj_st);
+		aegean_obj_destroy(g_obj_st);
 		aegean_slab_destroy(g_slab);
 		aegean_mem_put(g_state);
 		return PTR_ERR(g_rb_k2u);
@@ -155,7 +155,7 @@ static int __init policy_v1_init(void)
 	g_rb_u2k = aegean_rb_create(TEST_RB_U2K_NAME, 8192, AEGEAN_RT_RB_U2K);
 	if (IS_ERR(g_rb_u2k)) {
 		aegean_rb_destroy(g_rb_k2u);
-		aegean_obj_storage_destroy(g_obj_st);
+		aegean_obj_destroy(g_obj_st);
 		aegean_slab_destroy(g_slab);
 		aegean_mem_put(g_state);
 		return PTR_ERR(g_rb_u2k);
@@ -167,7 +167,7 @@ static int __init policy_v1_init(void)
 
 		aegean_rb_destroy(g_rb_u2k);
 		aegean_rb_destroy(g_rb_k2u);
-		aegean_obj_storage_destroy(g_obj_st);
+		aegean_obj_destroy(g_obj_st);
 		aegean_slab_destroy(g_slab);
 		aegean_mem_put(g_state);
 		return err;
@@ -205,7 +205,7 @@ static void __exit policy_v1_exit(void)
 
 	aegean_rb_destroy(g_rb_u2k);
 	aegean_rb_destroy(g_rb_k2u);
-	aegean_obj_storage_destroy(g_obj_st);
+	aegean_obj_destroy(g_obj_st);
 	aegean_slab_destroy(g_slab);
 	aegean_mem_put(g_state);
 	aegean_rt_log("pol_v1", "stopped cleanly");

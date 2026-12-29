@@ -21,15 +21,17 @@
 
 #include "../internal.h"
 
+struct aegean_obj;
+
 struct obj_elem {
-	struct rhash_head         node;
-	struct rcu_head           rcu;
-	unsigned long             key;
-	struct aegean_obj_storage *st;
-	u8                        data[] __aligned(8);
+	struct rhash_head   node;
+	struct rcu_head     rcu;
+	unsigned long       key;
+	struct aegean_obj  *st;
+	u8                  data[] __aligned(8);
 };
 
-struct aegean_obj_storage {
+struct aegean_obj {
 	struct list_head   list;
 	struct list_head   type_node;
 	struct rcu_head    rcu;
@@ -68,7 +70,7 @@ static void obj_elem_free_rcu(struct rcu_head *rcu)
 
 static void obj_purge_key(enum aegean_obj_type type, unsigned long key)
 {
-	struct aegean_obj_storage *st;
+	struct aegean_obj *st;
 
 	if (!key)
 		return;
@@ -230,12 +232,12 @@ static void obj_detach_probe_locked(enum aegean_obj_type type)
 
 /* ==================== Public API ==================== */
 
-struct aegean_obj_storage *
-aegean_obj_storage_create(const char *name, enum aegean_obj_type type,
+struct aegean_obj *
+aegean_obj_create(const char *name, enum aegean_obj_type type,
 			  size_t value_size, u32 max_entries,
 			  aegean_obj_dtor_fn dtor, void *dtor_priv)
 {
-	struct aegean_obj_storage *st;
+	struct aegean_obj *st;
 	int err;
 
 	if (!name || !name[0] || value_size == 0 ||
@@ -275,9 +277,9 @@ aegean_obj_storage_create(const char *name, enum aegean_obj_type type,
 
 	return st;
 }
-EXPORT_SYMBOL_GPL(aegean_obj_storage_create);
+EXPORT_SYMBOL_GPL(aegean_obj_create);
 
-void *aegean_obj_storage_get(struct aegean_obj_storage *st,
+void *aegean_obj_get(struct aegean_obj *st,
 			     const void *obj_ptr, bool create)
 {
 	unsigned long key = (unsigned long)obj_ptr;
@@ -313,9 +315,9 @@ void *aegean_obj_storage_get(struct aegean_obj_storage *st,
 		return NULL;
 	return existing->data;
 }
-EXPORT_SYMBOL_GPL(aegean_obj_storage_get);
+EXPORT_SYMBOL_GPL(aegean_obj_get);
 
-int aegean_obj_storage_del(struct aegean_obj_storage *st, const void *obj_ptr)
+int aegean_obj_del(struct aegean_obj *st, const void *obj_ptr)
 {
 	unsigned long key = (unsigned long)obj_ptr;
 	struct obj_elem *el;
@@ -335,7 +337,7 @@ int aegean_obj_storage_del(struct aegean_obj_storage *st, const void *obj_ptr)
 	rcu_read_unlock();
 	return ret;
 }
-EXPORT_SYMBOL_GPL(aegean_obj_storage_del);
+EXPORT_SYMBOL_GPL(aegean_obj_del);
 
 static void obj_rht_free_cb(void *ptr, void *arg)
 {
@@ -346,7 +348,7 @@ static void obj_rht_free_cb(void *ptr, void *arg)
 	kfree(el);
 }
 
-void aegean_obj_storage_destroy(struct aegean_obj_storage *st)
+void aegean_obj_destroy(struct aegean_obj *st)
 {
 	if (IS_ERR_OR_NULL(st))
 		return;
@@ -362,11 +364,11 @@ void aegean_obj_storage_destroy(struct aegean_obj_storage *st)
 	rhashtable_free_and_destroy(&st->rht, obj_rht_free_cb, NULL);
 	kfree(st);
 }
-EXPORT_SYMBOL_GPL(aegean_obj_storage_destroy);
+EXPORT_SYMBOL_GPL(aegean_obj_destroy);
 
 u32 aegean_obj_storage_count(void)
 {
-	struct aegean_obj_storage *st;
+	struct aegean_obj *st;
 	u32 cnt = 0;
 
 	mutex_lock(&obj_mutex);
@@ -378,7 +380,7 @@ u32 aegean_obj_storage_count(void)
 
 void aegean_obj_storage_dump(struct seq_file *m)
 {
-	struct aegean_obj_storage *st;
+	struct aegean_obj *st;
 
 	mutex_lock(&obj_mutex);
 	seq_puts(m, "[Object Local Storages]\n");
@@ -404,7 +406,7 @@ int aegean_obj_storage_init(void)
 
 void aegean_obj_storage_exit(void)
 {
-	struct aegean_obj_storage *st, *tmp;
+	struct aegean_obj *st, *tmp;
 
 	mutex_lock(&obj_mutex);
 	list_for_each_entry_safe(st, tmp, &obj_all_list, list) {

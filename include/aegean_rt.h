@@ -155,18 +155,16 @@ enum aegean_obj_type {
 	AEGEAN_OBJ_TYPE_MAX = 5,
 };
 
-struct aegean_obj_storage;
+struct aegean_obj;
 typedef void (*aegean_obj_dtor_fn)(void *val, void *priv);
 
-struct aegean_obj_storage *
-aegean_obj_storage_create(const char *name, enum aegean_obj_type type,
-			  size_t value_size, u32 max_entries,
-			  aegean_obj_dtor_fn dtor, void *dtor_priv);
-void *aegean_obj_storage_get(struct aegean_obj_storage *st,
-			     const void *obj_ptr, bool create);
-int   aegean_obj_storage_del(struct aegean_obj_storage *st,
-			     const void *obj_ptr);
-void  aegean_obj_storage_destroy(struct aegean_obj_storage *st);
+struct aegean_obj *
+aegean_obj_create(const char *name, enum aegean_obj_type type,
+		  size_t value_size, u32 max_entries,
+		  aegean_obj_dtor_fn dtor, void *dtor_priv);
+void *aegean_obj_get(struct aegean_obj *st, const void *obj_ptr, bool create);
+int   aegean_obj_del(struct aegean_obj *st, const void *obj_ptr);
+void  aegean_obj_destroy(struct aegean_obj *st);
 
 /* ==================== 5. Structured Runtime Log Stream ==================== */
 
