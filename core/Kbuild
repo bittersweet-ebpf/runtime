@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0
+obj-m := aegean_rt.o
+
+aegean_rt-y := \
+	main.o \
+	lifecycle.o \
+	async.o \
+	ctl.o \
+	state/mem.o \
+	state/slab.o \
+	state/ringbuf.o \
+	state/obj_storage.o
+
+ccflags-y := -I$(src)/../include -Wall -Wextra -Wno-unused-parameter

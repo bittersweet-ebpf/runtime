@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-2.0
+obj-m := test_hook_demo.o test_policy_v1.o test_policy_v2.o
+
+test_hook_demo-y := hook_demo.o
+test_policy_v1-y := policy_v1.o
+test_policy_v2-y := policy_v2.o
+
+ccflags-y := -I$(src)/../include -Wall -Wextra -Wno-unused-parameter
