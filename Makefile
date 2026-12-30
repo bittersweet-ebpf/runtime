@@ -4,9 +4,9 @@ PWD     := $(shell pwd)
 BUILD   := $(PWD)/build
 SYMVERS := $(BUILD)/core/Module.symvers
 
-.PHONY: all core user tests clean test unload
+.PHONY: all core user hooks tests clean test unload
 
-all: core user tests
+all: core user hooks tests
 
 core:
 	@mkdir -p $(BUILD)/core/state
@@ -15,6 +15,10 @@ core:
 user:
 	@mkdir -p $(BUILD)/user
 	$(MAKE) -C $(PWD)/user BUILD=$(BUILD)/user
+
+hooks: core
+	@mkdir -p $(BUILD)/hook/user
+	$(MAKE) -C $(PWD)/hook/user BUILD=$(BUILD)/hook/user SYMVERS=$(SYMVERS)
 
 tests: core
 	@mkdir -p $(BUILD)/tests
@@ -26,7 +30,7 @@ clean:
 
 unload:
 	@if [ "$$(id -u)" -ne 0 ]; then sudo $(MAKE) unload; exit $$?; fi
-	@for m in test_policy_v2 test_policy_v1 test_hook_demo aegean_rt; do \
+	@for m in test_policy_v2 test_policy_v1 test_hook_demo user_kpolicy aegean_hook_user aegean_rt; do \
 		if lsmod | awk '{print $$1}' | grep -qx $$m; then \
 			rmmod $$m && echo "$$m unloaded"; \
 		fi; \
