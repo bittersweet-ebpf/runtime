@@ -35,3 +35,16 @@
 3. **Minimal Integration Interface**：域模块仅通过极简的注册（`attach`/`detach`/`matches`）与热路径（`enter`/`exit`）原语接入核心。
 
 要不要我现在就按这版彻底想透了的 **Minimal Core + Disjoint-Ownership Backends** 架构，把 `section/design.tex` 润色定稿？
+
+---
+
+### 四、当前 runtime 已落地的域后端
+
+`runtime/AGENTS.md` 把用户态入口从旧的 `trace` 域拆到了独立的 `user` 域。当前已实现：
+
+| 域 | 模块 | 公开头文件 | 挂点 |
+| :--- | :--- | :--- | :--- |
+| `user` | `aegean_hook_user.ko` / `libaegean_hook_user.so` | `include/hooks/user.h` | 用户态函数入口，键为 `(inode, offset)` |
+| `trace` | `aegean_hook_trace.ko` | `include/hooks/trace.h` | 内核 `kprobe` / `kretprobe` / `tracepoint` |
+
+`trace` 域只挂内核函数和静态事件。Go 这类用户态目标走 `user` 域；本机上对 Go 函数使用 uretprobe 会触发 `SIGILL`，因此 DeepFlow 工作负载的用户态策略目前只挂入口。

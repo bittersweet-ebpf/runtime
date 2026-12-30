@@ -33,7 +33,7 @@ struct user_uprobe_priv {
 	u32                      pid;
 	bool                     uretprobe;
 	char                     path[256];
-	char                     symbol[64];
+	char                     symbol[128];
 };
 
 static int elf_symbol_offset(struct file *file, const char *symbol, loff_t *out)

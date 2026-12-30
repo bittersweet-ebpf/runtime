@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0
+obj-m := aegean_hook_trace.o trace_kpolicy.o
+
+aegean_hook_trace-y := trace_kern.o
+trace_kpolicy-y := tests/kpolicy.o
+
+ccflags-y := -I$(src)/../../include -Wall -Wextra -Wno-unused-parameter
