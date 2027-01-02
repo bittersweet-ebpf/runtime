@@ -228,8 +228,10 @@ static int user_attach(struct aegean_point *pt, const struct aegean_desc *desc)
 	bp->pt = pt;
 
 	err = kern_path(bp->path, LOOKUP_FOLLOW, &path);
-	if (err)
+	if (err) {
+		pr_err("kern_path %s failed: %d\n", bp->path, err);
 		goto err_free;
+	}
 	bp->inode = igrab(d_inode(path.dentry));
 	path_put(&path);
 	if (!bp->inode) {
@@ -242,12 +244,15 @@ static int user_attach(struct aegean_point *pt, const struct aegean_desc *desc)
 		file = filp_open(bp->path, O_RDONLY, 0);
 		if (IS_ERR(file)) {
 			err = PTR_ERR(file);
+			pr_err("filp_open %s failed: %d\n", bp->path, err);
 			goto err_inode;
 		}
 		err = elf_symbol_offset(file, bp->symbol, &offset);
 		filp_close(file, NULL);
-		if (err)
+		if (err) {
+			pr_err("symbol %s in %s failed: %d\n", bp->symbol, bp->path, err);
 			goto err_inode;
+		}
 	}
 	bp->offset = offset;
 
@@ -259,6 +264,8 @@ static int user_attach(struct aegean_point *pt, const struct aegean_desc *desc)
 	if (IS_ERR(bp->uprobe)) {
 		err = PTR_ERR(bp->uprobe);
 		bp->uprobe = NULL;
+		pr_err("uprobe_register %s off=%lld failed: %d\n",
+		       bp->path, (long long)bp->offset, err);
 		goto err_inode;
 	}
 

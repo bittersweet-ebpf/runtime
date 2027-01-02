@@ -48,3 +48,5 @@
 | `trace` | `aegean_hook_trace.ko` | `include/hooks/trace.h` | 内核 `kprobe` / `kretprobe` / `tracepoint` |
 
 `trace` 域只挂内核函数和静态事件。Go 这类用户态目标走 `user` 域；本机上对 Go 函数使用 uretprobe 会触发 `SIGILL`，因此 DeepFlow 工作负载的用户态策略目前只挂入口。
+
+内核策略解析未修改 Go 程序的参数时，使用 `hooks/user.h` 里的 `aegean_go_slot()` / `aegean_go_g()`：amd64 上 Go ABIInternal 把整数/指针参数放在 `AX,BX,CX,DI,SI,R8,R9,R10,R11`，当前 goroutine 在 `R14`。字段偏移由控制面从目标 ELF 的 DWARF 读出，策略用 `copy_from_user_nofault()` 按偏移读取。静态 `CGO_ENABLED=0` 容器没有 `ld.so`，不能走 `LD_PRELOAD` 跳板，应使用内核 `uprobe_register` fallback。

@@ -14,8 +14,8 @@
 #define _AEGEAN_HOOK_USER_H_
 
 #ifdef __KERNEL__
+#include <linux/ptrace.h>
 #include <linux/types.h>
-struct pt_regs;
 #else
 #include <stddef.h>
 #include <stdint.h>
@@ -81,6 +81,33 @@ struct aegean_user_uprobe_ops {
 	void (*on_entry)(struct pt_regs *regs, void *priv);
 	void (*on_ret)(struct pt_regs *regs, unsigned long retval, void *priv);
 };
+
+/*
+ * Go ABIInternal integer slots on amd64 (Go 1.17+):
+ *   0:AX 1:BX 2:CX 3:DI 4:SI 5:R8 6:R9 7:R10 8:R11
+ * Current goroutine pointer is R14. Methods place the receiver in slot 0.
+ * A Go string occupies two slots (ptr, len); a slice occupies three.
+ */
+static inline u64 aegean_go_slot(const struct pt_regs *regs, unsigned int idx)
+{
+	switch (idx) {
+	case 0: return regs->ax;
+	case 1: return regs->bx;
+	case 2: return regs->cx;
+	case 3: return regs->di;
+	case 4: return regs->si;
+	case 5: return regs->r8;
+	case 6: return regs->r9;
+	case 7: return regs->r10;
+	case 8: return regs->r11;
+	default: return 0;
+	}
+}
+
+static inline u64 aegean_go_g(const struct pt_regs *regs)
+{
+	return regs->r14;
+}
 
 #endif /* __KERNEL__ */
 
